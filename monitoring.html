@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MaternalCare Web - Dashboard Monitoring TTV Ibu Hamil</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: white !important; }
+      .print-shadow-none { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Top Navigation Bar -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="heart-pulse" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base font-extrabold text-slate-900 tracking-tight">MaternalCare Monitor</h1>
+            <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Live Sync
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 font-medium">Dashboard Pemantauan Tanda Vital Ibu Hamil</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <div class="hidden md:flex flex-col items-end mr-2 text-right">
+          <span class="text-xs font-bold text-slate-700" id="liveClock">08:57 WIB</span>
+          <span class="text-[11px] text-slate-400">23 Nov 2026</span>
+        </div>
+        <button onclick="simulateIncomingAlert()" class="inline-flex items-center gap-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-3 py-2 rounded-xl text-xs font-bold transition">
+          <i data-lucide="radio" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Simulasi Alert Masuk</span>
+        </button>
+        <button onclick="window.print()" class="inline-flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-3 py-2 rounded-xl text-xs font-bold transition">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Cetak</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1 space-y-5">
+
+    <!-- Urgent Red Alert Banner (Auto-hidden if 0 Red) -->
+    <div id="urgentBanner" class="bg-rose-600 text-white rounded-2xl p-4 shadow-md shadow-rose-600/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-octagon" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h2 class="text-sm font-extrabold" id="urgentBannerTitle">Perhatian: Ada pasien dalam status MERAH (Bahaya)</h2>
+          <p class="text-xs text-rose-100 mt-0.5" id="urgentBannerDesc">Segera lakukan konfirmasi via telepon atau koordinasi rujukan PONEK.</p>
+        </div>
+      </div>
+      <button onclick="setStatusFilter('Merah')" class="bg-white text-rose-700 hover:bg-rose-50 px-4 py-2 rounded-xl text-xs font-extrabold shrink-0 transition">
+        Tampilkan Pasien Merah
+      </button>
+    </div>
+
+    <!-- 4 KPI Summary Cards (Clickable Filters) -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+      <!-- Total -->
+      <button onclick="setStatusFilter('Semua')" id="kpi-Semua" class="kpi-card text-left bg-white p-4 rounded-2xl border-2 border-teal-500 shadow-sm hover:shadow transition print-shadow-none">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-500">Total Terpantau</span>
+          <div class="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center">
+            <i data-lucide="users" class="w-4 h-4"></i>
+          </div>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span class="text-2xl font-extrabold text-slate-900" id="countTotal">0</span>
+          <span class="text-xs text-slate-400 font-medium">ibu hamil</span>
+        </div>
+      </button>
+
+      <!-- Merah / Bahaya -->
+      <button onclick="setStatusFilter('Merah')" id="kpi-Merah" class="kpi-card text-left bg-white p-4 rounded-2xl border border-slate-200 hover:border-rose-400 shadow-sm hover:shadow transition print-shadow-none">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-rose-600 flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-600"></span> MERAH (Bahaya)
+          </span>
+          <div class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+            <i data-lucide="alert-octagon" class="w-4 h-4"></i>
+          </div>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span class="text-2xl font-extrabold text-rose-600" id="countMerah">0</span>
+          <span class="text-xs text-rose-500/80 font-medium">butuh tindakan segera</span>
+        </div>
+      </button>
+
+      <!-- Kuning / Waspada -->
+      <button onclick="setStatusFilter('Kuning')" id="kpi-Kuning" class="kpi-card text-left bg-white p-4 rounded-2xl border border-slate-200 hover:border-amber-400 shadow-sm hover:shadow transition print-shadow-none">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-amber-600 flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> KUNING (Waspada)
+          </span>
+          <div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+            <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+          </div>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span class="text-2xl font-extrabold text-amber-600" id="countKuning">0</span>
+          <span class="text-xs text-amber-600/80 font-medium">pantau berkala</span>
+        </div>
+      </button>
+
+      <!-- Hijau / Normal -->
+      <button onclick="setStatusFilter('Hijau')" id="kpi-Hijau" class="kpi-card text-left bg-white p-4 rounded-2xl border border-slate-200 hover:border-emerald-400 shadow-sm hover:shadow transition print-shadow-none">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-emerald-600 flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> HIJAU (Normal)
+          </span>
+          <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+          </div>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span class="text-2xl font-extrabold text-emerald-600" id="countHijau">0</span>
+          <span class="text-xs text-emerald-600/80 font-medium">kondisi stabil</span>
+        </div>
+      </button>
+    </div>
+
+    <!-- Filter & Control Toolbar -->
+    <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3 no-print">
+      <div class="flex flex-wrap items-center gap-2.5 flex-1">
+        <!-- Search -->
+        <div class="relative flex-1 min-w-[220px] max-w-sm">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-2.5"></i>
+          <input type="text" id="searchInput" oninput="renderPatients()" placeholder="Cari nama pasien, No. RM, atau kecamatan..." class="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        </div>
+
+        <!-- Trimester Filter -->
+        <select id="trimesterFilter" onchange="renderPatients()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500">
+          <option value="Semua">Semua Trimester</option>
+          <option value="1">Trimester 1 (1-13 mgg)</option>
+          <option value="2">Trimester 2 (14-26 mgg)</option>
+          <option value="3">Trimester 3 (27-42 mgg)</option>
+        </select>
+
+        <!-- Active Filter Reset -->
+        <button id="resetFilterBtn" onclick="resetFilters()" class="hidden text-xs font-bold text-teal-600 hover:text-teal-700 px-2 py-1">
+          Reset Filter
+        </button>
+      </div>
+
+      <!-- View Switcher -->
+      <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl self-start md:self-auto">
+        <button onclick="setViewMode('table')" id="btnViewTable" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-800 shadow-sm flex items-center gap-1.5 transition">
+          <i data-lucide="table-2" class="w-3.5 h-3.5"></i> Tabel
+        </button>
+        <button onclick="setViewMode('board')" id="btnViewBoard" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-800 flex items-center gap-1.5 transition">
+          <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i> Wallboard
+        </button>
+      </div>
+    </div>
+
+    <!-- VIEW 1: TABLE VIEW -->
+    <div id="tableView" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print-shadow-none">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+              <th class="py-3.5 px-4">Status</th>
+              <th class="py-3.5 px-4">Pasien & Wilayah</th>
+              <th class="py-3.5 px-4">Kehamilan</th>
+              <th class="py-3.5 px-4">TD (mmHg)</th>
+              <th class="py-3.5 px-4">DJJ / Nadi</th>
+              <th class="py-3.5 px-4">Suhu / SpO2</th>
+              <th class="py-3.5 px-4">Keluhan & Update</th>
+              <th class="py-3.5 px-4 text-right no-print">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="patientTableBody" class="divide-y divide-slate-100 text-xs">
+            <!-- Populated by JS -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- VIEW 2: WALLBOARD / CARD VIEW -->
+    <div id="boardView" class="hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <!-- Populated by JS -->
+    </div>
+
+  </main>
+
+  <!-- ==================== MODAL: DETAIL & TINDAK LANJUT PASIEN ==================== -->
+  <div id="patientModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-[1px] z-50 hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-3xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <!-- Modal Header -->
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/60 shrink-0">
+        <div class="flex items-center gap-3">
+          <div id="mStatusDot" class="w-3.5 h-3.5 rounded-full"></div>
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900" id="mName">-</h3>
+            <p class="text-xs text-slate-500" id="mMeta">-</p>
+          </div>
+        </div>
+        <button onclick="closePatientModal()" class="p-2 rounded-xl bg-white border border-slate-200 text-slate-500 hover:text-slate-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-6 overflow-y-auto space-y-5">
+        <!-- Info & Contact Bar -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-2xl border border-slate-100 text-xs">
+          <div class="flex items-start gap-2.5">
+            <i data-lucide="map-pin" class="w-4 h-4 text-teal-600 shrink-0 mt-0.5"></i>
+            <div>
+              <span class="text-[10px] font-bold text-slate-400 uppercase">Alamat</span>
+              <p class="font-semibold text-slate-700" id="mAddress">-</p>
+            </div>
+          </div>
+          <div class="flex items-start gap-2.5">
+            <i data-lucide="phone" class="w-4 h-4 text-rose-500 shrink-0 mt-0.5"></i>
+            <div>
+              <span class="text-[10px] font-bold text-slate-400 uppercase">Kontak Darurat</span>
+              <p class="font-semibold text-slate-700" id="mEmergency">-</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Latest Vitals Summary -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Tanda Vital Terakhir</h4>
+            <span id="mStatusBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border">-</span>
+          </div>
+          <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center" id="mVitalsGrid">
+            <!-- Populated by JS -->
+          </div>
+          <div id="mSymptomsBox" class="mt-2.5"></div>
+        </div>
+
+        <!-- Quick Update TTV / Tindak Lanjut Form -->
+        <div class="border border-teal-100 bg-teal-50/40 rounded-2xl p-4">
+          <h4 class="text-xs font-extrabold text-teal-900 mb-3 flex items-center gap-1.5">
+            <i data-lucide="activity" class="w-4 h-4 text-teal-600"></i>
+            Input Pengukuran Ulang / Tindak Lanjut Bidan
+          </h4>
+          <form onsubmit="submitVitalUpdate(event)" class="space-y-3">
+            <div class="grid grid-cols-3 sm:grid-cols-5 gap-2.5">
+              <div>
+                <label class="block text-[10px] font-bold text-slate-600 mb-1">Sistolik</label>
+                <input type="number" id="uSys" required class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold focus:ring-2 focus:ring-teal-500 outline-none">
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-600 mb-1">Diastolik</label>
+                <input type="number" id="uDia" required class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold focus:ring-2 focus:ring-teal-500 outline-none">
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-600 mb-1">DJJ (bpm)</label>
+                <input type="number" id="uDjj" required class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold focus:ring-2 focus:ring-teal-500 outline-none">
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-600 mb-1">Nadi</label>
+                <input type="number" id="uHr" required class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold focus:ring-2 focus:ring-teal-500 outline-none">
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-600 mb-1">Suhu (°C)</label>
+                <input type="number" step="0.1" id="uTemp" required class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs font-bold focus:ring-2 focus:ring-teal-500 outline-none">
+              </div>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <input type="text" id="uNote" placeholder="Catatan tindak lanjut (misal: Sudah diterapi, tensi membaik, keluhan hilang)..." class="flex-1 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-teal-500 outline-none">
+              <button type="submit" class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-xl text-xs font-bold shrink-0 transition">
+                Simpan & Evaluasi Status
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Mini History Log -->
+        <div>
+          <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Riwayat Pemantauan Terakhir</h4>
+          <div id="mHistoryList" class="space-y-2 text-xs">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-xl opacity-0 pointer-events-none transition-opacity duration-300 z-50 flex items-center gap-2 no-print">
+    <span class="w-2 h-2 rounded-full bg-teal-400"></span>
+    <span id="toastMsg">Notifikasi</span>
+  </div>
+
+  <script>
+    // Dummy Data 10 Ibu Hamil (Terhubung dengan data Ny. Dewi dari aplikasi Android)
+    let patients = [
+      {
+        id: "RM-2601", name: "Ny. Rina Marlina", age: 34, weeks: 35, gravida: "G3P2A0",
+        wilayah: "Katapang", address: "Perum Gading Junti Asri Blok C2, Kec. Katapang, Kab. Bandung",
+        emergency: "Tn. Agus Setiawan (Suami) - 0812-9001-4421",
+        sys: 168, dia: 112, djj: 166, hr: 108, temp: 37.1, spo2: 96, rr: 24,
+        symptoms: ["Pusing hebat", "Pandangan kabur"],
+        notes: "Pasien melapor kepala berdenyut sejak subuh, tensi diukur mandiri sangat tinggi.",
+        updatedAt: "08:42 WIB",
+        history: [
+          { time: "Hari ini, 08:42", bp: "168/112", djj: 166, status: "Merah", note: "Pusing hebat & pandangan kabur" },
+          { time: "21 Nov, 19:00", bp: "148/94", djj: 150, status: "Kuning", note: "Mulai ada kenaikan tensi" }
+        ]
+      },
+      {
+        id: "RM-2602", name: "Ny. Lestari Wulandari", age: 27, weeks: 37, gravida: "G1P0A0",
+        wilayah: "Baleendah", address: "Jl. Adipati Agung No. 14, Kec. Baleendah, Kab. Bandung",
+        emergency: "Tn. Dedi Kurniawan (Suami) - 0857-2110-9932",
+        sys: 146, dia: 96, djj: 104, hr: 98, temp: 36.9, spo2: 97, rr: 22,
+        symptoms: ["Gerakan janin berkurang", "Nyeri ulu hati"],
+        notes: "Gerakan janin dirasa jauh berkurang sejak tadi malam, DJJ < 110 bpm.",
+        updatedAt: "08:30 WIB",
+        history: [
+          { time: "Hari ini, 08:30", bp: "146/96", djj: 104, status: "Merah", note: "Gerakan janin berkurang, DJJ rendah" },
+          { time: "20 Nov, 10:15", bp: "126/82", djj: 142, status: "Hijau", note: "Kontrol rutin normal" }
+        ]
+      },
+      {
+        id: "RM-2603", name: "Ny. Siti Nurhaliza", age: 29, weeks: 30, gravida: "G2P1A0",
+        wilayah: "Soreang", address: "Kp. Pamekaran RT 02/05, Kec. Soreang, Kab. Bandung",
+        emergency: "Tn. Fajar Sidik (Suami) - 0813-2287-1104",
+        sys: 144, dia: 92, djj: 148, hr: 94, temp: 36.8, spo2: 98, rr: 21,
+        symptoms: ["Bengkak kaki/wajah"],
+        notes: "Edema ringan di pergelangan kaki, disarankan istirahat miring kiri & cek ulang 2 jam lagi.",
+        updatedAt: "08:25 WIB",
+        history: [
+          { time: "Hari ini, 08:25", bp: "144/92", djj: 148, status: "Kuning", note: "Tensi 144/92 + bengkak kaki" },
+          { time: "19 Nov, 08:00", bp: "130/84", djj: 144, status: "Hijau", note: "Stabil" }
+        ]
+      },
+      {
+        id: "RM-2604", name: "Ny. Wulan Permatasari", age: 24, weeks: 22, gravida: "G1P0A0",
+        wilayah: "Banjaran", address: "Jl. Raya Banjaran KM 15, Kec. Banjaran, Kab. Bandung",
+        emergency: "Tn. Ilham (Suami) - 0821-1554-7781",
+        sys: 118, dia: 76, djj: 154, hr: 106, temp: 38.0, spo2: 97, rr: 22,
+        symptoms: [],
+        notes: "Ibu demam sejak semalam disertai meriang, disarankan kompres & evaluasi parasetamol.",
+        updatedAt: "08:10 WIB",
+        history: [
+          { time: "Hari ini, 08:10", bp: "118/76", djj: 154, status: "Kuning", note: "Demam 38.0°C & nadi 106 bpm" }
+        ]
+      },
+      {
+        id: "RM-2605", name: "Ny. Nenden Suryani", age: 36, weeks: 33, gravida: "G3P2A0",
+        wilayah: "Cangkuang", address: "Ds. Nagrak RT 04/02, Kec. Cangkuang, Kab. Bandung",
+        emergency: "Tn. Asep (Suami) - 0812-2099-3310",
+        sys: 86, dia: 56, djj: 138, hr: 96, temp: 36.5, spo2: 98, rr: 20,
+        symptoms: [],
+        notes: "Hipotensi ringan karena kurang asupan cairan & belum sarapan.",
+        updatedAt: "07:55 WIB",
+        history: [
+          { time: "Hari ini, 07:55", bp: "86/56", djj: 138, status: "Kuning", note: "Tensi rendah, lemas" }
+        ]
+      },
+      {
+        id: "RM-2606", name: "Ny. Dewi Kartika Sari", age: 31, weeks: 32, gravida: "G2P1A0",
+        wilayah: "Soreang", address: "Kp. Cingcin RT 03/07, Kec. Soreang, Kab. Bandung",
+        emergency: "Tn. Rian Pratama (Suami) - 0813-2201-8890",
+        sys: 120, dia: 78, djj: 142, hr: 82, temp: 36.6, spo2: 99, rr: 20,
+        symptoms: [],
+        notes: "Kondisi ibu baik, tidur nyenyak, gerakan janin aktif >10x/12 jam.",
+        updatedAt: "08:15 WIB",
+        history: [
+          { time: "Hari ini, 08:15", bp: "120/78", djj: 142, status: "Hijau", note: "Kondisi bugar, hasil normal" },
+          { time: "21 Nov, 19:40", bp: "142/92", djj: 148, status: "Kuning", note: "Sempat bengkak kaki ringan" }
+        ]
+      },
+      {
+        id: "RM-2607", name: "Ny. Amelia Putri", age: 26, weeks: 18, gravida: "G1P0A0",
+        wilayah: "Margahayu", address: "Taman Kopo Indah 2 Blok B7, Kec. Margahayu, Kab. Bandung",
+        emergency: "Tn. Bima (Suami) - 0811-2233-4490",
+        sys: 114, dia: 74, djj: 146, hr: 80, temp: 36.5, spo2: 99, rr: 19,
+        symptoms: [],
+        notes: "Mual muntah trimester 1 sudah hilang, nafsu makan membaik.",
+        updatedAt: "07:45 WIB",
+        history: [
+          { time: "Hari ini, 07:45", bp: "114/74", djj: 146, status: "Hijau", note: "Pemeriksaan rutin normal" }
+        ]
+      },
+      {
+        id: "RM-2608", name: "Ny. Fitria Rahayu", age: 28, weeks: 28, gravida: "G2P1A0",
+        wilayah: "Kutawaringin", address: "Ds. Gajahmekar, Kec. Kutawaringin, Kab. Bandung",
+        emergency: "Tn. Hendri (Suami) - 0852-9910-2211",
+        sys: 122, dia: 80, djj: 140, hr: 84, temp: 36.7, spo2: 99, rr: 20,
+        symptoms: [],
+        notes: "Minum tablet Fe teratur, tidak ada keluhan penyerta.",
+        updatedAt: "07:30 WIB",
+        history: [
+          { time: "Hari ini, 07:30", bp: "122/80", djj: 140, status: "Hijau", note: "Stabil" }
+        ]
+      },
+      {
+        id: "RM-2609", name: "Ny. Intan Permata", age: 23, weeks: 11, gravida: "G1P0A0",
+        wilayah: "Soreang", address: "Komp. Bumi Parahyangan Kencana, Kec. Soreang, Kab. Bandung",
+        emergency: "Tn. Reza (Suami) - 0819-3100-8877",
+        sys: 110, dia: 70, djj: 150, hr: 86, temp: 36.6, spo2: 99, rr: 18,
+        symptoms: [],
+        notes: "Trimester 1 kondisi stabil, asam folat rutin.",
+        updatedAt: "07:10 WIB",
+        history: [
+          { time: "Hari ini, 07:10", bp: "110/70", djj: 150, status: "Hijau", note: "Normal" }
+        ]
+      }
+    ];
+
+    let activeStatusFilter = 'Semua';
+    let viewMode = 'table';
+    let selectedPatientId = null;
+
+    // Evaluation Engine: Merah / Kuning / Hijau
+    function getStatus(p) {
+      const redFlags = ["Pusing hebat", "Pandangan kabur", "Nyeri ulu hati", "Gerakan janin berkurang"];
+      const hasRedFlag = (p.symptoms || []).some(s => redFlags.includes(s));
+
+      if (
+        p.sys >= 160 || p.dia >= 110 ||
+        (p.sys >= 140 && hasRedFlag) ||
+        p.temp >= 38.5 || p.spo2 < 94 ||
+        p.djj < 110 || p.djj > 160 ||
+        (p.symptoms || []).includes("Gerakan janin berkurang")
+      ) {
+        return "Merah";
+      }
+
+      if (
+        (p.sys >= 140 && p.sys < 160) || (p.dia >= 90 && p.dia < 110) ||
+        p.sys < 90 || p.dia < 60 ||
+        p.temp >= 37.6 || p.hr > 100 || p.hr < 60 || p.spo2 < 96 ||
+        (p.symptoms || []).length > 0
+      ) {
+        return "Kuning";
+      }
+
+      return "Hijau";
+    }
+
+    function getStatusPriority(st) {
+      return st === 'Merah' ? 1 : (st === 'Kuning' ? 2 : 3);
+    }
+
+    function getStatusMeta(st) {
+      if (st === 'Merah') {
+        return {
+          label: "MERAH • Bahaya",
+          badge: "bg-rose-100 text-rose-700 border-rose-200",
+          rowBg: "bg-rose-50/40 hover:bg-rose-50",
+          cardBorder: "border-rose-300 ring-1 ring-rose-100",
+          dot: "bg-rose-600",
+          pulse: true
+        };
+      }
+      if (st === 'Kuning') {
+        return {
+          label: "KUNING • Waspada",
+          badge: "bg-amber-100 text-amber-800 border-amber-200",
+          rowBg: "bg-amber-50/30 hover:bg-amber-50/70",
+          cardBorder: "border-amber-300",
+          dot: "bg-amber-500",
+          pulse: false
+        };
+      }
+      return {
+        label: "HIJAU • Normal",
+        badge: "bg-emerald-100 text-emerald-700 border-emerald-200",
+        rowBg: "hover:bg-slate-50",
+        cardBorder: "border-slate-200",
+        dot: "bg-emerald-500",
+        pulse: false
+      };
+    }
+
+    function getTrimesterNum(weeks) {
+      if (weeks <= 13) return "1";
+      if (weeks <= 26) return "2";
+      return "3";
+    }
+
+    // Update KPI Counts & Urgent Banner
+    function updateSummary() {
+      const merah = patients.filter(p => getStatus(p) === 'Merah');
+      const kuning = patients.filter(p => getStatus(p) === 'Kuning');
+      const hijau = patients.filter(p => getStatus(p) === 'Hijau');
+
+      document.getElementById('countTotal').textContent = patients.length;
+      document.getElementById('countMerah').textContent = merah.length;
+      document.getElementById('countKuning').textContent = kuning.length;
+      document.getElementById('countHijau').textContent = hijau.length;
+
+      const banner = document.getElementById('urgentBanner');
+      if (merah.length > 0) {
+        banner.classList.remove('hidden');
+        document.getElementById('urgentBannerTitle').textContent =
+          `Perhatian: ${merah.length} Pasien dalam Status MERAH (Bahaya)`;
+        document.getElementById('urgentBannerDesc').textContent =
+          `Pasien prioritas: ${merah.map(m => m.name).join(', ')}. Segera konfirmasi & tindak lanjuti.`;
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    // Filter & Render Patients
+    function renderPatients() {
+      updateSummary();
+
+      const q = document.getElementById('searchInput').value.toLowerCase();
+      const tm = document.getElementById('trimesterFilter').value;
+
+      const hasFilter = activeStatusFilter !== 'Semua' || q !== '' || tm !== 'Semua';
+      document.getElementById('resetFilterBtn').classList.toggle('hidden', !hasFilter);
+
+      let list = patients
+        .map(p => ({ ...p, status: getStatus(p) }))
+        .filter(p => {
+          const matchStatus = activeStatusFilter === 'Semua' || p.status === activeStatusFilter;
+          const matchTm = tm === 'Semua' || getTrimesterNum(p.weeks) === tm;
+          const matchQ = !q ||
+            p.name.toLowerCase().includes(q) ||
+            p.id.toLowerCase().includes(q) ||
+            p.wilayah.toLowerCase().includes(q);
+          return matchStatus && matchTm && matchQ;
+        })
+        .sort((a, b) => getStatusPriority(a.status) - getStatusPriority(b.status));
+
+      renderTable(list);
+      renderBoard(list);
+      lucide.createIcons();
+    }
+
+    function renderTable(list) {
+      const tbody = document.getElementById('patientTableBody');
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-slate-400 font-medium">Tidak ada pasien yang sesuai dengan filter.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(p => {
+        const meta = getStatusMeta(p.status);
+        const bpWarn = p.sys >= 140 || p.dia >= 90 || p.sys < 90;
+        const djjWarn = p.djj < 110 || p.djj > 160;
+        const tempWarn = p.temp >= 37.6;
+
+        return `
+          <tr onclick="openPatientModal('${p.id}')" class="cursor-pointer transition ${meta.rowBg}">
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold border ${meta.badge}">
+                <span class="relative flex h-2 w-2">
+                  ${meta.pulse ? `<span class="animate-ping absolute inline-flex h-full w-full rounded-full ${meta.dot} opacity-75"></span>` : ''}
+                  <span class="relative inline-flex rounded-full h-2 w-2 ${meta.dot}"></span>
+                </span>
+                ${p.status.toUpperCase()}
+              </span>
+            </td>
+            <td class="py-3.5 px-4">
+              <div class="font-bold text-slate-900">${p.name}</div>
+              <div class="text-[11px] text-slate-500">${p.id} &bull; ${p.age} thn &bull; ${p.wilayah}</div>
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <div class="font-bold text-slate-800">${p.weeks} Minggu</div>
+              <div class="text-[11px] text-slate-500">${p.gravida} (TM ${getTrimesterNum(p.weeks)})</div>
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <span class="text-sm font-extrabold ${bpWarn ? 'text-rose-600' : 'text-slate-800'}">${p.sys}/${p.dia}</span>
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <div class="font-bold ${djjWarn ? 'text-rose-600' : 'text-slate-800'}">DJJ: ${p.djj} <span class="font-normal text-slate-400">bpm</span></div>
+              <div class="text-[11px] text-slate-500">Nadi: ${p.hr} bpm</div>
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <div class="font-bold ${tempWarn ? 'text-amber-600' : 'text-slate-800'}">${p.temp}°C</div>
+              <div class="text-[11px] text-slate-500">SpO2: ${p.spo2}%</div>
+            </td>
+            <td class="py-3.5 px-4 max-w-[220px]">
+              ${p.symptoms.length > 0
+                ? `<div class="flex flex-wrap gap-1 mb-1">${p.symptoms.map(s => `<span class="px-1.5 py-0.5 bg-rose-100 text-rose-700 rounded text-[10px] font-bold">${s}</span>`).join('')}</div>`
+                : `<span class="text-[11px] text-slate-400">Tanpa keluhan</span>`
+              }
+              <div class="text-[10px] text-slate-400 font-medium flex items-center gap-1 mt-0.5">
+                <i data-lucide="clock" class="w-3 h-3"></i> ${p.updatedAt}
+              </div>
+            </td>
+            <td class="py-3.5 px-4 text-right whitespace-nowrap no-print">
+              <button class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-teal-500 hover:text-teal-700 text-xs font-bold text-slate-700 transition">
+                Detail
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderBoard(list) {
+      const container = document.getElementById('boardView');
+      if (list.length === 0) {
+        container.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-10 text-center text-slate-400 text-xs font-medium border border-slate-200">Tidak ada pasien yang sesuai dengan filter.</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(p => {
+        const meta = getStatusMeta(p.status);
+        return `
+          <div onclick="openPatientModal('${p.id}')" class="bg-white rounded-2xl p-4 border-2 ${meta.cardBorder} shadow-sm hover:shadow-md cursor-pointer transition flex flex-col justify-between">
+            <div>
+              <div class="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
+                <div>
+                  <h3 class="text-sm font-extrabold text-slate-900">${p.name}</h3>
+                  <p class="text-[11px] text-slate-500">${p.weeks} Mgg (${p.gravida}) &bull; ${p.wilayah}</p>
+                </div>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-extrabold border shrink-0 ${meta.badge}">
+                  <span class="w-2 h-2 rounded-full ${meta.dot} ${meta.pulse ? 'animate-pulse' : ''}"></span>
+                  ${p.status.toUpperCase()}
+                </span>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2 my-3 text-center">
+                <div class="bg-slate-50 rounded-xl p-2">
+                  <span class="block text-[10px] text-slate-400 font-semibold">TD</span>
+                  <span class="text-sm font-extrabold ${p.sys >= 140 || p.sys < 90 ? 'text-rose-600' : 'text-slate-800'}">${p.sys}/${p.dia}</span>
+                </div>
+                <div class="bg-slate-50 rounded-xl p-2">
+                  <span class="block text-[10px] text-slate-400 font-semibold">DJJ</span>
+                  <span class="text-sm font-extrabold ${p.djj < 110 || p.djj > 160 ? 'text-rose-600' : 'text-slate-800'}">${p.djj}</span>
+                </div>
+                <div class="bg-slate-50 rounded-xl p-2">
+                  <span class="block text-[10px] text-slate-400 font-semibold">Suhu</span>
+                  <span class="text-sm font-extrabold ${p.temp >= 37.6 ? 'text-amber-600' : 'text-slate-800'}">${p.temp}°C</span>
+                </div>
+              </div>
+
+              ${p.symptoms.length > 0
+                ? `<div class="flex flex-wrap gap-1 mb-2">${p.symptoms.map(s => `<span class="px-2 py-0.5 bg-rose-50 text-rose-700 border border-rose-100 rounded-md text-[10px] font-bold">${s}</span>`).join('')}</div>`
+                : ''
+              }
+              <p class="text-[11px] text-slate-500 line-clamp-2 italic">"${p.notes}"</p>
+            </div>
+
+            <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+              <span>Update: ${p.updatedAt}</span>
+              <span class="font-bold text-teal-600">Tindak Lanjut &rarr;</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Status Filter via KPI Cards
+    function setStatusFilter(status) {
+      activeStatusFilter = status;
+      document.querySelectorAll('.kpi-card').forEach(el => {
+        el.classList.remove('border-2', 'border-teal-500', 'border-rose-500', 'border-amber-500', 'border-emerald-500');
+        el.classList.add('border', 'border-slate-200');
+      });
+
+      const activeCard = document.getElementById(`kpi-${status}`);
+      activeCard.classList.remove('border', 'border-slate-200');
+      activeCard.classList.add('border-2');
+      if (status === 'Merah') activeCard.classList.add('border-rose-500');
+      else if (status === 'Kuning') activeCard.classList.add('border-amber-500');
+      else if (status === 'Hijau') activeCard.classList.add('border-emerald-500');
+      else activeCard.classList.add('border-teal-500');
+
+      renderPatients();
+    }
+
+    function resetFilters() {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('trimesterFilter').value = 'Semua';
+      setStatusFilter('Semua');
+    }
+
+    function setViewMode(mode) {
+      viewMode = mode;
+      document.getElementById('tableView').classList.toggle('hidden', mode !== 'table');
+      document.getElementById('boardView').classList.toggle('hidden', mode !== 'board');
+
+      document.getElementById('btnViewTable').className = mode === 'table'
+        ? "px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-800 shadow-sm flex items-center gap-1.5 transition"
+        : "px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-800 flex items-center gap-1.5 transition";
+      document.getElementById('btnViewBoard').className = mode === 'board'
+        ? "px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-800 shadow-sm flex items-center gap-1.5 transition"
+        : "px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-800 flex items-center gap-1.5 transition";
+    }
+
+    // Patient Detail Modal
+    function openPatientModal(id) {
+      const p = patients.find(item => item.id === id);
+      if (!p) return;
+      selectedPatientId = id;
+
+      const st = getStatus(p);
+      const meta = getStatusMeta(st);
+
+      document.getElementById('mStatusDot').className = `w-3.5 h-3.5 rounded-full ${meta.dot}`;
+      document.getElementById('mName').textContent = p.name;
+      document.getElementById('mMeta').textContent = `${p.id} • ${p.age} Tahun • Kehamilan ${p.weeks} Minggu (${p.gravida})`;
+      document.getElementById('mAddress').textContent = p.address;
+      document.getElementById('mEmergency').textContent = p.emergency;
+
+      const badge = document.getElementById('mStatusBadge');
+      badge.className = `text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border ${meta.badge}`;
+      badge.textContent = meta.label;
+
+      document.getElementById('mVitalsGrid').innerHTML = `
+        <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-100"><span class="block text-[10px] text-slate-400">TD</span><strong class="text-sm text-slate-800">${p.sys}/${p.dia}</strong></div>
+        <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-100"><span class="block text-[10px] text-slate-400">DJJ</span><strong class="text-sm text-slate-800">${p.djj}</strong></div>
+        <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-100"><span class="block text-[10px] text-slate-400">Nadi</span><strong class="text-sm text-slate-800">${p.hr}</strong></div>
+        <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-100"><span class="block text-[10px] text-slate-400">Suhu</span><strong class="text-sm text-slate-800">${p.temp}°C</strong></div>
+        <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-100"><span class="block text-[10px] text-slate-400">SpO2</span><strong class="text-sm text-slate-800">${p.spo2}%</strong></div>
+        <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-100"><span class="block text-[10px] text-slate-400">RR</span><strong class="text-sm text-slate-800">${p.rr}x</strong></div>
+      `;
+
+      document.getElementById('mSymptomsBox').innerHTML = p.symptoms.length > 0
+        ? `<div class="flex flex-wrap items-center gap-1.5 text-xs"><span class="font-bold text-slate-500">Keluhan:</span> ${p.symptoms.map(s => `<span class="px-2 py-0.5 bg-rose-100 text-rose-700 rounded-md font-bold text-[11px]">${s}</span>`).join('')}</div>`
+        : `<p class="text-xs text-slate-400">Tidak ada keluhan red-flag tercatat.</p>`;
+
+      // Pre-fill update form with current values
+      document.getElementById('uSys').value = p.sys;
+      document.getElementById('uDia').value = p.dia;
+      document.getElementById('uDjj').value = p.djj;
+      document.getElementById('uHr').value = p.hr;
+      document.getElementById('uTemp').value = p.temp;
+      document.getElementById('uNote').value = '';
+
+      // History
+      document.getElementById('mHistoryList').innerHTML = p.history.map(h => {
+        const hm = getStatusMeta(h.status);
+        return `
+          <div class="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl border border-slate-100">
+            <div>
+              <span class="font-bold text-slate-700">${h.time}</span>
+              <span class="text-slate-400 mx-1.5">&bull;</span>
+              <span class="font-semibold text-slate-800">TD ${h.bp} | DJJ ${h.djj}</span>
+              <p class="text-[11px] text-slate-500 mt-0.5">${h.note}</p>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${hm.badge}">${h.status}</span>
+          </div>
+        `;
+      }).join('');
+
+      const modal = document.getElementById('patientModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closePatientModal() {
+      const modal = document.getElementById('patientModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      selectedPatientId = null;
+    }
+
+    // Submit Update TTV (Live Status Change Demo)
+    function submitVitalUpdate(e) {
+      e.preventDefault();
+      const idx = patients.findIndex(p => p.id === selectedPatientId);
+      if (idx === -1) return;
+
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} WIB`;
+
+      const p = patients[idx];
+      p.sys = parseInt(document.getElementById('uSys').value);
+      p.dia = parseInt(document.getElementById('uDia').value);
+      p.djj = parseInt(document.getElementById('uDjj').value);
+      p.hr = parseInt(document.getElementById('uHr').value);
+      p.temp = parseFloat(document.getElementById('uTemp').value);
+      const noteText = document.getElementById('uNote').value.trim() || "Pengukuran ulang oleh petugas.";
+
+      // Jika tensi dan DJJ kembali normal, kosongkan gejala red-flag agar bisa jadi Hijau
+      if (p.sys < 140 && p.dia < 90 && p.djj >= 110 && p.djj <= 160 && p.temp < 37.6) {
+        p.symptoms = [];
+      }
+
+      p.notes = noteText;
+      p.updatedAt = timeStr;
+      const newStatus = getStatus(p);
+      p.history.unshift({
+        time: `Baru saja (${timeStr})`,
+        bp: `${p.sys}/${p.dia}`,
+        djj: p.djj,
+        status: newStatus,
+        note: noteText
+      });
+
+      closePatientModal();
+      renderPatients();
+      showToast(`Status ${p.name} diperbarui menjadi ${newStatus.toUpperCase()}`);
+    }
+
+    // Simulate Incoming Emergency Alert from Android App
+    function simulateIncomingAlert() {
+      const target = patients.find(p => getStatus(p) === 'Hijau');
+      if (!target) {
+        showToast("Semua pasien hijau sudah dalam pemantauan khusus.");
+        return;
+      }
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} WIB`;
+
+      target.sys = 166;
+      target.dia = 108;
+      target.djj = 164;
+      target.hr = 106;
+      target.symptoms = ["Pusing hebat", "Nyeri ulu hati"];
+      target.notes = "ALERT OTOMATIS: Input TTV terbaru dari aplikasi Android menunjukkan tensi kritis!";
+      target.updatedAt = timeStr;
+      target.history.unshift({
+        time: `Baru saja (${timeStr})`,
+        bp: "166/108",
+        djj: 164,
+        status: "Merah",
+        note: "Alert masuk dari Android: Pusing hebat & nyeri ulu hati"
+      });
+
+      setStatusFilter('Semua');
+      showToast(`🚨 ALERT MERAH masuk dari ${target.name} (${target.wilayah})!`);
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      t.classList.remove('opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.add('opacity-0'), 3500);
+    }
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('liveClock').textContent =
+        `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} WIB`;
+    }
+
+    // Init
+    updateClock();
+    setInterval(updateClock, 30000);
+    renderPatients();
+  </script>
+</body>
+</html>
