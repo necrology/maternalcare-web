@@ -22,8 +22,28 @@ export function Badge({ tone = 'neutral', children }: { tone?: Tone; children: R
 
 export function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className={`bg-white rounded-2xl border border-slate-100 shadow-sm ${className}`}>
+    <div className={`bg-white rounded-2xl border border-slate-200/70 shadow-[0_1px_2px_rgb(15_23_42/0.05)] ${className}`}>
       {children}
+    </div>
+  );
+}
+
+export function CardHead({
+  title,
+  subtitle,
+  action,
+}: {
+  title: string;
+  subtitle?: string;
+  action?: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-100">
+      <div className="min-w-0">
+        <h2 className="text-sm font-extrabold text-slate-800 truncate">{title}</h2>
+        {subtitle && <p className="text-[11px] text-slate-500 mt-0.5">{subtitle}</p>}
+      </div>
+      {action && <div className="shrink-0">{action}</div>}
     </div>
   );
 }
@@ -53,19 +73,21 @@ export function StatCard({
   return (
     <Comp
       onClick={onClick}
-      className={`text-left bg-white p-4 rounded-2xl border-2 shadow-sm transition ${
-        active ? 'border-teal-500' : 'border-slate-200 hover:shadow'
-      } ${onClick ? 'cursor-pointer hover:border-teal-300' : ''}`}
+      className={`w-full text-left bg-white p-4 rounded-2xl shadow-[0_1px_2px_rgb(15_23_42/0.05)] transition-all ${
+        active
+          ? 'border-2 border-teal-500'
+          : 'border border-slate-200/70 hover:border-slate-300 hover:shadow-md'
+      } ${onClick ? 'cursor-pointer' : ''}`}
     >
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-bold text-slate-500 flex items-center gap-1.5">
-          {tone !== 'neutral' && <span className={`w-2.5 h-2.5 rounded-full ${dot[tone]}`} />}
-          {label}
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-xs font-bold text-slate-500 flex items-center gap-1.5 min-w-0 truncate">
+          {tone !== 'neutral' && <span className={`shrink-0 w-2.5 h-2.5 rounded-full ${dot[tone]}`} />}
+          <span className="truncate">{label}</span>
         </span>
       </div>
-      <div className="mt-2 flex items-baseline gap-2">
-        <span className="text-2xl font-extrabold text-slate-900">{value}</span>
-        {hint && <span className="text-xs text-slate-400 font-medium">{hint}</span>}
+      <div className="mt-2.5 flex items-baseline gap-2">
+        <span className="text-2xl font-extrabold text-slate-900 leading-none">{value}</span>
+        {hint && <span className="text-[11px] text-slate-400 font-medium truncate">{hint}</span>}
       </div>
     </Comp>
   );
@@ -119,12 +141,12 @@ export function PageHeader({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
-      <div>
+    <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
+      <div className="min-w-0">
         <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">{title}</h1>
-        {subtitle && <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>}
+        {subtitle && <p className="text-xs text-slate-500 mt-1 leading-relaxed">{subtitle}</p>}
       </div>
-      {action}
+      {action && <div className="shrink-0">{action}</div>}
     </div>
   );
 }
