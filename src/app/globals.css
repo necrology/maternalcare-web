@@ -10,18 +10,18 @@
   --danger: #dc2626;
 }
 
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-
-body {
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-  background-color: var(--mc-bg);
-  color: var(--mc-text-body);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+/* Tailwind Preflight already resets margins/padding/box-sizing inside
+   @layer base. An unlayered `* { margin:0; padding:0 }` would outrank
+   every @layer utilities rule and silently zero out all p-*, m-*, and
+   space-y-* classes, so page spacing must rely on Preflight only. */
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    background-color: var(--mc-bg);
+    color: var(--mc-text-body);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
 }
 
 /* Custom scrollbar */
