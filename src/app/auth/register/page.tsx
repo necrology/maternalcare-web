@@ -64,8 +64,8 @@ export default function RegisterPage() {
     <main className="min-h-screen bg-slate-50 flex items-center justify-center px-4 py-10">
       <div className="w-full max-w-md">
         <div className="flex flex-col items-center mb-6">
-          <div className="w-14 h-14 rounded-2xl bg-teal-600 flex items-center justify-center shadow-md shadow-teal-600/20">
-            <Icons.Heart size={26} className="text-white" />
+          <div className="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center shadow-sm">
+            <Icons.HeartPulse size={20} className="text-white" />
           </div>
           <h1 className="mt-3 text-xl font-extrabold text-slate-900">Daftar Akun</h1>
           <p className="text-xs text-slate-500">Buat akun bidan atau administrator baru</p>

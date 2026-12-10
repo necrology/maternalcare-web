@@ -57,8 +57,8 @@ export default function LoginPage() {
           style={{ backgroundImage: 'radial-gradient(circle at 25% 25%, #fff 1px, transparent 1px)', backgroundSize: '28px 28px' }} />
         <div className="relative z-10 flex flex-col justify-between p-12 text-white">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-white/15 backdrop-blur flex items-center justify-center">
-              <Icons.Heart size={24} />
+            <div className="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center shadow-sm">
+              <Icons.HeartPulse size={20} />
             </div>
             <div>
               <p className="font-extrabold tracking-tight">MaternalCare</p>
@@ -98,8 +98,8 @@ export default function LoginPage() {
         <div className="w-full max-w-sm">
           {/* Logo (mobile) */}
           <div className="flex flex-col items-center mb-6 lg:hidden">
-            <div className="w-14 h-14 rounded-2xl bg-teal-600 flex items-center justify-center shadow-md shadow-teal-600/20">
-              <Icons.Heart size={26} className="text-white" />
+            <div className="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center shadow-sm">
+              <Icons.HeartPulse size={20} className="text-white" />
             </div>
             <h1 className="mt-3 text-xl font-extrabold text-slate-900">MaternalCare</h1>
             <p className="text-xs text-slate-500">Masuk ke dashboard monitoring TTV</p>

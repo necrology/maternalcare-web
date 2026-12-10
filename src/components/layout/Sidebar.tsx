@@ -22,8 +22,8 @@ export default function Sidebar() {
       {/* Logo */}
       <div className="flex items-center h-16 px-4 border-b border-slate-200">
         <div className="flex items-center gap-3">
-          <div className="flex-shrink-0 w-9 h-9 rounded-xl bg-teal-600 flex items-center justify-center shadow-sm">
-            <Icons.Heart size={18} className="text-white" />
+          <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center shadow-sm">
+            <Icons.HeartPulse size={20} className="text-white" />
           </div>
           {!collapsed && (
             <div>

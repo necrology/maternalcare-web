@@ -87,8 +87,8 @@ export default function ProfilePage() {
 
       <Card className="mt-5 p-5">
         <div className="flex items-start gap-3">
-          <div className="w-9 h-9 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
-            <Icons.Heart size={16} />
+          <div className="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center shadow-sm shrink-0">
+            <Icons.HeartPulse size={20} />
           </div>
           <div>
             <h2 className="text-sm font-extrabold text-slate-800">Tentang Aplikasi</h2>
