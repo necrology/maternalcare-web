@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { api, clinicalStatus } from '@/lib/api';
+import { api, clinicalStatus, meanArterialPressure } from '@/lib/api';
 import { Field, inputClass } from '@/components/common/ui';
 import { Icons } from '@/components/common/SvgIcons';
 
@@ -75,6 +75,7 @@ export default function MonitoringFormModal({ patientId, onClose, onSaved }: Pro
       respiratory_rate: form.respiratory_rate ? Number(form.respiratory_rate) : null,
       spo2: form.spo2 ? Number(form.spo2) : null,
       djj: form.djj ? Number(form.djj) : null,
+      hb_level: form.hb_level ? Number(form.hb_level) : null,
     }),
     [form]
   );
@@ -83,6 +84,8 @@ export default function MonitoringFormModal({ patientId, onClose, onSaved }: Pro
     ...numeric,
     symptoms: symptoms.join(', '),
   } as any);
+
+  const map = meanArterialPressure(numeric.bp_systolic, numeric.bp_diastolic);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -139,11 +142,16 @@ export default function MonitoringFormModal({ patientId, onClose, onSaved }: Pro
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0 bg-slate-50/60">
           <div>
             <h3 className="text-base font-extrabold text-slate-800">Input Tanda-Tanda Vital</h3>
-            <div className="flex items-center gap-2 mt-1">
+            <div className="flex items-center gap-2 mt-1 flex-wrap">
               <span className="text-[11px] text-slate-500">Estimasi status:</span>
               <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${TRIASE_STYLE[preview.tone]}`}>
                 {preview.label}
               </span>
+              {map > 0 && (
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                  MAP {map.toFixed(0)} mmHg
+                </span>
+              )}
             </div>
           </div>
           <button

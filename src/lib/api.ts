@@ -10,6 +10,7 @@ export interface ApiResponse<T = unknown> {
 
 export interface Patient {
   id: number;
+  user_id?: number | null;
   nik: string;
   full_name: string;
   birth_date: string;
@@ -52,6 +53,18 @@ export interface Monitoring {
   recommendation: string;
   notes: string;
   created_at: string;
+  /** Server-computed obstetric triage (MonitoringView in the Go API). */
+  status?: TriaseLabel;
+  reasons?: string[];
+  map?: number;
+}
+
+/** One row of GET /monitoring/overview — patient + latest triage. */
+export interface MonitoringOverviewRow {
+  patient: Patient;
+  latest: Monitoring | null;
+  status: TriaseLabel | '';
+  visit_count: number;
 }
 
 export interface DashboardStats {
@@ -175,10 +188,16 @@ const RED_FLAGS = [
 export type TriaseLabel = 'Merah' | 'Kuning' | 'Hijau';
 
 /**
- * Three-tier triage, mirroring getStatus() in monitoring.html.
- *   Merah  — bahaya, butuh tindakan segera
- *   Kuning — waspada, pantau berkala
- *   Hijau  — normal, kondisi stabil
+ * Three-tier obstetric triage, mirroring internal/clinical/triage.go in the
+ * Go API. The server also sends a computed `status`; this client copy keeps
+ * the live preview in the input form instant and works on cached data.
+ *
+ *   MAP = DBP + (SBP − DBP) / 3
+ *   Merah  — hipertensi berat, preeklampsia berat, gawat janin, demam tinggi,
+ *            hipoksemia, anemia berat.
+ *   Kuning — hipertensi, hipotensi, subfebris, taki/bradikardia, hipoksemia
+ *            ringan, laju napas abnormal, anemia kehamilan, keluhan apa pun.
+ *   Hijau  — seluruh parameter dalam rentang normal kehamilan.
  */
 export function clinicalStatus(m?: Partial<Monitoring> | null): {
   label: TriaseLabel;
@@ -196,6 +215,9 @@ export function clinicalStatus(m?: Partial<Monitoring> | null): {
   const spo2 = m.spo2 ?? 100;
   const rr = m.respiratory_rate ?? 0;
   const djj = m.djj ?? 0;
+  const hb = m.hb_level ?? 0;
+
+  const map = sys > 0 && dia > 0 ? dia + (sys - dia) / 3 : 0;
 
   const symptoms = (m.symptoms || '')
     .split(',')
@@ -207,10 +229,12 @@ export function clinicalStatus(m?: Partial<Monitoring> | null): {
   if (
     sys >= 160 ||
     dia >= 110 ||
-    (sys >= 140 && hasRedFlag) ||
+    ((sys >= 140 || dia >= 90) && hasRedFlag) ||
     temp >= 38.5 ||
     spo2 < 94 ||
-    (djj > 0 && (djj < 110 || djj > 160)) ||
+    djj < 110 ||
+    djj > 160 ||
+    (hb > 0 && hb < 7) ||
     symptoms.includes('Gerakan janin berkurang')
   ) {
     return { label: 'Merah', tone: 'danger', text: 'Bahaya' };
@@ -226,6 +250,9 @@ export function clinicalStatus(m?: Partial<Monitoring> | null): {
     (hr > 0 && (hr > 100 || hr < 60)) ||
     (spo2 >= 94 && spo2 < 96) ||
     (rr > 0 && (rr > 24 || rr < 12)) ||
+    map >= 105 ||
+    (map > 0 && map < 65) ||
+    (hb > 0 && hb < 11) ||
     symptoms.length > 0
   ) {
     return { label: 'Kuning', tone: 'warn', text: 'Waspada' };
@@ -233,4 +260,10 @@ export function clinicalStatus(m?: Partial<Monitoring> | null): {
 
   // ---- HIJAU -------------------------------------------------
   return { label: 'Hijau', tone: 'normal', text: 'Normal' };
+}
+
+/** MAP: DBP + (SBP − DBP) / 3 */
+export function meanArterialPressure(sys?: number | null, dia?: number | null): number {
+  if (!sys || !dia) return 0;
+  return dia + (sys - dia) / 3;
 }

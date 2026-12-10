@@ -9,6 +9,7 @@ import {
   formatDate,
   formatDateTime,
   clinicalStatus,
+  meanArterialPressure,
   type Monitoring,
   type Patient,
 } from '@/lib/api';
@@ -86,6 +87,7 @@ export default function PatientDetailPage() {
   const latest = visits[0];
   const st = clinicalStatus(latest);
   const cfg = STATUS_CARD[st.label];
+  const map = meanArterialPressure(latest?.bp_systolic, latest?.bp_diastolic);
 
   const weeks = patient?.pregnancy_days != null ? Math.floor(patient.pregnancy_days / 7) : 0;
 
@@ -154,9 +156,10 @@ export default function PatientDetailPage() {
                     {st.label === 'Merah' ? <Icons.AlertTriangle size={22} /> : st.label === 'Kuning' ? <Icons.Clock size={22} /> : <Icons.Check size={22} />}
                   </div>
                 </div>
-                <div className="mt-3 pt-2.5 border-t border-black/5 flex items-center justify-between text-[11px] font-medium opacity-80">
+                <div className="mt-3 pt-2.5 border-t border-black/5 flex items-center justify-between gap-2 text-[11px] font-medium opacity-80">
                   <span>Update: {latest ? formatDate(latest.visit_date) : '-'}</span>
-                  <span className="font-semibold">
+                  <span className="font-semibold truncate max-w-[60%] text-right">
+                    {map > 0 && `MAP ${map.toFixed(0)} · `}
                     {(latest?.symptoms || '').trim() ? `Keluhan: ${latest!.symptoms}` : 'Tanpa keluhan'}
                   </span>
                 </div>

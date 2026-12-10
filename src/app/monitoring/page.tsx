@@ -7,19 +7,11 @@ import {
   api,
   clinicalStatus,
   formatDate,
-  type Monitoring,
-  type Patient,
-  type Paginated,
+  type MonitoringOverviewRow,
   type TriaseLabel,
 } from '@/lib/api';
 import { Card, EmptyState, ErrorNote, PageHeader, Spinner } from '@/components/common/ui';
 import { Icons } from '@/components/common/SvgIcons';
-
-interface Row extends Monitoring {
-  patientName: string;
-  patientNik: string;
-  trimester: number | null;
-}
 
 type Filter = 'Semua' | TriaseLabel;
 type ViewMode = 'table' | 'board';
@@ -51,10 +43,18 @@ const TRIASE_META: Record<
   },
 };
 
-const PRIORITY: Record<TriaseLabel, number> = { Merah: 1, Kuning: 2, Hijau: 3 };
+const PRIORITY: Record<string, number> = { Merah: 1, Kuning: 2, Hijau: 3, '': 4 };
+const trimesterNum = (weeks: number): string => (weeks <= 13 ? '1' : weeks <= 26 ? '2' : '3');
+const weeksOf = (p: MonitoringOverviewRow['patient']): number =>
+  p.pregnancy_days != null ? Math.floor(p.pregnancy_days / 7) : 0;
+const symOf = (s?: string): string[] =>
+  (s || '')
+    .split(',')
+    .map((x) => x.trim())
+    .filter(Boolean);
 
 export default function MonitoringPage() {
-  const [rows, setRows] = useState<Row[]>([]);
+  const [rows, setRows] = useState<MonitoringOverviewRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [filter, setFilter] = useState<Filter>('Semua');
@@ -66,28 +66,12 @@ export default function MonitoringPage() {
     setLoading(true);
     setError('');
     try {
-      const p = await api.get<Paginated<Patient>>('/pasien?page=1&limit=100');
-      if (!p.success || !p.data) {
-        setError(p.error || 'Gagal memuat pasien');
+      const res = await api.get<MonitoringOverviewRow[]>('/monitoring/overview');
+      if (!res.success || !Array.isArray(res.data)) {
+        setError(res.error || 'Gagal memuat data monitoring');
         return;
       }
-      const lists = await Promise.all(
-        p.data.items.map(async (pt) => {
-          const m = await api.get<Monitoring[]>(`/pasien/${pt.id}/monitoring`);
-          if (!m.success || !Array.isArray(m.data)) return [];
-          return m.data.map<Row>((v) => ({
-            ...v,
-            patientName: pt.full_name,
-            patientNik: pt.nik,
-            trimester: pt.trimester ?? null,
-          }));
-        })
-      );
-      setRows(
-        lists
-          .flat()
-          .sort((a, b) => new Date(b.visit_date).getTime() - new Date(a.visit_date).getTime())
-      );
+      setRows(res.data);
     } catch {
       setError('Tidak dapat terhubung ke server');
     } finally {
@@ -100,14 +84,19 @@ export default function MonitoringPage() {
   }, [load]);
 
   const scored = useMemo(
-    () => rows.map((r) => ({ row: r, st: clinicalStatus(r) })),
+    () =>
+      rows.map((r) => ({
+        ...r,
+        status: (r.status || clinicalStatus(r.latest).label) as TriaseLabel,
+        triase: clinicalStatus(r.latest),
+      })),
     [rows]
   );
 
   const counts = useMemo(() => {
-    const c = { Merah: 0, Kuning: 0, Hijau: 0 } as Record<TriaseLabel, number>;
-    scored.forEach(({ st }) => {
-      c[st.label] += 1;
+    const c: Record<TriaseLabel, number> = { Merah: 0, Kuning: 0, Hijau: 0 };
+    scored.forEach((r) => {
+      if (r.latest) c[r.status] += 1;
     });
     return c;
   }, [scored]);
@@ -115,27 +104,28 @@ export default function MonitoringPage() {
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     return scored
-      .filter(({ row, st }) => {
-        if (filter !== 'Semua' && st.label !== filter) return false;
-        if (trimester !== 'Semua' && String(row.trimester ?? '') !== trimester) return false;
+      .filter(({ patient, latest, status }) => {
+        if (filter !== 'Semua' && status !== filter) return false;
+        if (trimester !== 'Semua' && trimesterNum(weeksOf(patient)) !== trimester) return false;
         if (!q) return true;
         return (
-          row.patientName.toLowerCase().includes(q) ||
-          row.patientNik.includes(q)
+          patient.full_name.toLowerCase().includes(q) ||
+          patient.nik.toLowerCase().includes(q) ||
+          (patient.address || '').toLowerCase().includes(q)
         );
       })
-      .sort((a, b) => PRIORITY[a.st.label] - PRIORITY[b.st.label]);
+      .sort((a, b) => PRIORITY[a.status] - PRIORITY[b.status]);
   }, [scored, filter, trimester, query]);
 
   const hasFilter = filter !== 'Semua' || trimester !== 'Semua' || query !== '';
-  const merah = scored.filter(({ st }) => st.label === 'Merah');
+  const merah = scored.filter((r) => r.status === 'Merah' && r.latest);
 
   return (
     <DashboardLayout>
       <div className="no-print">
         <PageHeader
           title="Monitoring ANC"
-          subtitle="Dashboard pemantauan tanda vital ibu hamil"
+          subtitle="Triage obstetri Merah–Kuning–Hijau berdasarkan tanda vital terakhir"
         />
       </div>
 
@@ -185,8 +175,10 @@ export default function MonitoringPage() {
                 </div>
               </div>
               <div className="mt-2 flex items-baseline gap-2">
-                <span className="text-2xl font-extrabold text-slate-900">{rows.length}</span>
-                <span className="text-xs text-slate-400 font-medium">kunjungan</span>
+                <span className="text-2xl font-extrabold text-slate-900">
+                  {scored.filter((r) => r.latest).length}
+                </span>
+                <span className="text-xs text-slate-400 font-medium">ibu hamil</span>
               </div>
             </button>
 
@@ -259,7 +251,7 @@ export default function MonitoringPage() {
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Cari nama pasien atau NIK…"
+                  placeholder="Cari nama pasien, NIK, atau alamat…"
                   className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-teal-500"
                 />
               </div>
@@ -307,7 +299,7 @@ export default function MonitoringPage() {
 
           {visible.length === 0 ? (
             <Card>
-              <EmptyState title="Tidak ada kunjungan" subtitle="Tidak ada data yang sesuai filter." />
+              <EmptyState title="Tidak ada pasien" subtitle="Tidak ada data yang sesuai filter." />
             </Card>
           ) : view === 'table' ? (
             /* ---- TABLE VIEW ---- */
@@ -327,57 +319,64 @@ export default function MonitoringPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {visible.map(({ row: r, st }) => {
-                      const meta = TRIASE_META[st.label];
-                      const bpWarn = (r.bp_systolic ?? 0) >= 140 || (r.bp_systolic ?? 0) < 90;
-                      const djjWarn = (r.djj ?? 0) > 0 && ((r.djj ?? 0) < 110 || (r.djj ?? 0) > 160);
-                      const tempWarn = (r.temperature ?? 0) >= 37.6;
-                      const symptoms = (r.symptoms || '').split(',').map((s) => s.trim()).filter(Boolean);
+                    {visible.map(({ patient: p, latest, status }) => {
+                      const meta = TRIASE_META[status];
+                      const sys = latest?.bp_systolic ?? 0;
+                      const dia = latest?.bp_diastolic ?? 0;
+                      const djj = latest?.djj ?? 0;
+                      const temp = latest?.temperature ?? 0;
+                      const symptoms = symOf(latest?.symptoms);
+                      const bpWarn = sys >= 140 || dia >= 90 || (sys > 0 && sys < 90);
+                      const djjWarn = djj > 0 && (djj < 110 || djj > 160);
+                      const tempWarn = temp >= 37.6;
 
                       return (
-                        <tr key={r.id} className={meta.row}>
+                        <tr key={p.id} className={meta.row}>
                           <td className="whitespace-nowrap">
                             <span className={meta.badge}>
                               <span className={`mc-dot ${meta.dot}`} />
-                              {st.label.toUpperCase()}
+                              {status.toUpperCase()}
                             </span>
                           </td>
                           <td>
-                            <Link href={`/pasien/${r.patient_id}`} className="font-bold text-slate-900 hover:text-teal-700">
-                              {r.patientName}
+                            <Link href={`/pasien/${p.id}`} className="font-bold text-slate-900 hover:text-teal-700">
+                              {p.full_name}
                             </Link>
                             <div className="text-[11px] text-slate-500">
-                              {r.patientNik} · {formatDate(r.visit_date)}
+                              {p.nik} · {latest ? formatDate(latest.visit_date) : 'Belum ada kunjungan'}
                             </div>
                           </td>
                           <td className="whitespace-nowrap">
-                            <div className="font-bold text-slate-800">{r.gestational_week} Minggu</div>
+                            <div className="font-bold text-slate-800">{weeksOf(p)} Minggu</div>
                             <div className="text-[11px] text-slate-500">
-                              TM {r.trimester ?? '-'}
+                              G{p.gravida}P{p.para} · TM {trimesterNum(weeksOf(p))}
                             </div>
                           </td>
                           <td className="whitespace-nowrap">
                             <span className={`text-sm font-extrabold ${bpWarn ? 'text-rose-600' : 'text-slate-800'}`}>
-                              {r.bp_systolic ?? '-'}/{r.bp_diastolic ?? '-'}
+                              {latest?.bp_systolic != null ? `${sys}/${dia}` : '-'}
                             </span>
                           </td>
                           <td className="whitespace-nowrap">
                             <div className={`font-bold ${djjWarn ? 'text-rose-600' : 'text-slate-800'}`}>
-                              DJJ: {r.djj ?? '-'} <span className="font-normal text-slate-400">bpm</span>
+                              DJJ: {djj || '-'} <span className="font-normal text-slate-400">bpm</span>
                             </div>
-                            <div className="text-[11px] text-slate-500">Nadi: {r.heart_rate ?? '-'} bpm</div>
+                            <div className="text-[11px] text-slate-500">Nadi: {latest?.heart_rate ?? '-'} bpm</div>
                           </td>
                           <td className="whitespace-nowrap">
                             <div className={`font-bold ${tempWarn ? 'text-amber-600' : 'text-slate-800'}`}>
-                              {r.temperature ?? '-'}°C
+                              {latest?.temperature != null ? `${temp}°C` : '-'}
                             </div>
-                            <div className="text-[11px] text-slate-500">SpO₂: {r.spo2 ?? '-'}%</div>
+                            <div className="text-[11px] text-slate-500">SpO₂: {latest?.spo2 ?? '-'}%</div>
                           </td>
                           <td className="max-w-[220px]">
                             {symptoms.length > 0 ? (
                               <div className="flex flex-wrap gap-1 mb-1">
                                 {symptoms.map((s) => (
-                                  <span key={s} className="px-1.5 py-0.5 bg-rose-100 text-rose-700 rounded text-[10px] font-bold">
+                                  <span
+                                    key={s}
+                                    className="px-1.5 py-0.5 bg-rose-100 text-rose-700 rounded text-[10px] font-bold"
+                                  >
                                     {s}
                                   </span>
                                 ))}
@@ -385,11 +384,13 @@ export default function MonitoringPage() {
                             ) : (
                               <span className="text-[11px] text-slate-400">Tanpa keluhan</span>
                             )}
-                            <div className="text-[10px] text-slate-400 font-medium mt-0.5">{r.notes || '—'}</div>
+                            <div className="text-[10px] text-slate-400 font-medium mt-0.5 truncate">
+                              {latest?.notes || '—'}
+                            </div>
                           </td>
                           <td className="text-right whitespace-nowrap no-print">
                             <Link
-                              href={`/pasien/${r.patient_id}`}
+                              href={`/pasien/${p.id}`}
                               className="inline-flex px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-teal-500 hover:text-teal-700 text-xs font-bold text-slate-700 transition"
                             >
                               Detail
@@ -405,50 +406,58 @@ export default function MonitoringPage() {
           ) : (
             /* ---- WALLBOARD VIEW ---- */
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {visible.map(({ row: r, st }) => {
-                const meta = TRIASE_META[st.label];
-                const symptoms = (r.symptoms || '').split(',').map((s) => s.trim()).filter(Boolean);
-                const sys = r.bp_systolic ?? 0;
-                const djj = r.djj ?? 0;
-                const temp = r.temperature ?? 0;
+              {visible.map(({ patient: p, latest, status }) => {
+                const meta = TRIASE_META[status];
+                const symptoms = symOf(latest?.symptoms);
+                const sys = latest?.bp_systolic ?? 0;
+                const djj = latest?.djj ?? 0;
+                const temp = latest?.temperature ?? 0;
 
                 return (
                   <Link
-                    key={r.id}
-                    href={`/pasien/${r.patient_id}`}
+                    key={p.id}
+                    href={`/pasien/${p.id}`}
                     className={`bg-white rounded-2xl p-4 border-2 ${meta.card} shadow-sm hover:shadow-md transition flex flex-col justify-between`}
                   >
                     <div>
                       <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
-                        <div>
-                          <h3 className="text-sm font-extrabold text-slate-900">{r.patientName}</h3>
+                        <div className="min-w-0">
+                          <h3 className="text-sm font-extrabold text-slate-900 truncate">{p.full_name}</h3>
                           <p className="text-[11px] text-slate-500">
-                            {r.gestational_week} Mgg · TM {r.trimester ?? '-'} · {formatDate(r.visit_date)}
+                            {weeksOf(p)} Mgg · TM {trimesterNum(weeksOf(p))}
                           </p>
                         </div>
                         <span className={`${meta.badge} shrink-0`}>
                           <span className={`mc-dot ${meta.dot}`} />
-                          {st.label.toUpperCase()}
+                          {status.toUpperCase()}
                         </span>
                       </div>
 
                       <div className="grid grid-cols-3 gap-2 my-3 text-center">
                         <div className="bg-slate-50 rounded-xl p-2">
                           <span className="block text-[10px] text-slate-400 font-semibold">TD</span>
-                          <span className={`text-sm font-extrabold ${sys >= 140 || (sys > 0 && sys < 90) ? 'text-rose-600' : 'text-slate-800'}`}>
-                            {r.bp_systolic ?? '-'}/{r.bp_diastolic ?? '-'}
+                          <span
+                            className={`text-sm font-extrabold ${
+                              sys >= 140 || (sys > 0 && sys < 90) ? 'text-rose-600' : 'text-slate-800'
+                            }`}
+                          >
+                            {latest?.bp_systolic != null ? `${sys}/${latest.bp_diastolic}` : '-'}
                           </span>
                         </div>
                         <div className="bg-slate-50 rounded-xl p-2">
                           <span className="block text-[10px] text-slate-400 font-semibold">DJJ</span>
-                          <span className={`text-sm font-extrabold ${djj > 0 && (djj < 110 || djj > 160) ? 'text-rose-600' : 'text-slate-800'}`}>
-                            {r.djj ?? '-'}
+                          <span
+                            className={`text-sm font-extrabold ${
+                              djj > 0 && (djj < 110 || djj > 160) ? 'text-rose-600' : 'text-slate-800'
+                            }`}
+                          >
+                            {djj || '-'}
                           </span>
                         </div>
                         <div className="bg-slate-50 rounded-xl p-2">
                           <span className="block text-[10px] text-slate-400 font-semibold">Suhu</span>
                           <span className={`text-sm font-extrabold ${temp >= 37.6 ? 'text-amber-600' : 'text-slate-800'}`}>
-                            {r.temperature ?? '-'}°C
+                            {latest?.temperature != null ? `${temp}°C` : '-'}
                           </span>
                         </div>
                       </div>
@@ -456,20 +465,23 @@ export default function MonitoringPage() {
                       {symptoms.length > 0 && (
                         <div className="flex flex-wrap gap-1 mb-2">
                           {symptoms.map((s) => (
-                            <span key={s} className="px-2 py-0.5 bg-rose-50 text-rose-700 border border-rose-100 rounded-md text-[10px] font-bold">
+                            <span
+                              key={s}
+                              className="px-2 py-0.5 bg-rose-50 text-rose-700 border border-rose-100 rounded-md text-[10px] font-bold"
+                            >
                               {s}
                             </span>
                           ))}
                         </div>
                       )}
-                      {r.notes && (
-                        <p className="text-[11px] text-slate-500 italic line-clamp-2">"{r.notes}"</p>
+                      {latest?.notes && (
+                        <p className="text-[11px] text-slate-500 italic line-clamp-2">"{latest.notes}"</p>
                       )}
                     </div>
 
                     <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-                      <span>Update: {formatDate(r.visit_date)}</span>
-                      <span className="font-bold text-teal-600">Tindak Lanjut →</span>
+                      <span>Update: {latest ? formatDate(latest.visit_date) : '—'}</span>
+                      <span className="font-bold text-teal-600">Detail →</span>
                     </div>
                   </Link>
                 );
