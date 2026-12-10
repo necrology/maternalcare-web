@@ -164,28 +164,73 @@ export function formatDateTime(iso?: string | null): string {
   });
 }
 
-/** Clinical status from the latest TTV values. */
+/** Red-flag symptoms from monitoring.html that escalate to Bahaya. */
+const RED_FLAGS = [
+  'Pusing hebat',
+  'Pandangan kabur',
+  'Nyeri ulu hati',
+  'Gerakan janin berkurang',
+];
+
+export type TriaseLabel = 'Merah' | 'Kuning' | 'Hijau';
+
+/**
+ * Three-tier triage, mirroring getStatus() in monitoring.html.
+ *   Merah  — bahaya, butuh tindakan segera
+ *   Kuning — waspada, pantau berkala
+ *   Hijau  — normal, kondisi stabil
+ */
 export function clinicalStatus(m?: Partial<Monitoring> | null): {
-  label: string;
+  label: TriaseLabel;
   tone: 'normal' | 'warn' | 'danger';
+  text: string;
 } {
-  if (!m) return { label: 'Belum ada data', tone: 'normal' };
+  if (!m) {
+    return { label: 'Hijau', tone: 'normal', text: 'Belum ada data' };
+  }
+
   const sys = m.bp_systolic ?? 0;
   const dia = m.bp_diastolic ?? 0;
+  const hr = m.heart_rate ?? 0;
   const temp = m.temperature ?? 0;
   const spo2 = m.spo2 ?? 100;
+  const rr = m.respiratory_rate ?? 0;
   const djj = m.djj ?? 0;
 
-  if (sys >= 160 || dia >= 110 || spo2 < 95) {
-    return { label: 'Bahaya', tone: 'danger' };
-  }
+  const symptoms = (m.symptoms || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const hasRedFlag = symptoms.some((s) => RED_FLAGS.includes(s));
+
+  // ---- MERAH -------------------------------------------------
   if (
-    sys >= 140 ||
-    dia >= 90 ||
-    temp >= 38 ||
-    (djj > 0 && (djj < 110 || djj > 160))
+    sys >= 160 ||
+    dia >= 110 ||
+    (sys >= 140 && hasRedFlag) ||
+    temp >= 38.5 ||
+    spo2 < 94 ||
+    (djj > 0 && (djj < 110 || djj > 160)) ||
+    symptoms.includes('Gerakan janin berkurang')
   ) {
-    return { label: 'Waspada', tone: 'warn' };
+    return { label: 'Merah', tone: 'danger', text: 'Bahaya' };
   }
-  return { label: 'Normal', tone: 'normal' };
+
+  // ---- KUNING ------------------------------------------------
+  if (
+    (sys >= 140 && sys < 160) ||
+    (dia >= 90 && dia < 110) ||
+    (sys > 0 && sys < 90) ||
+    (dia > 0 && dia < 60) ||
+    temp >= 37.6 ||
+    (hr > 0 && (hr > 100 || hr < 60)) ||
+    (spo2 >= 94 && spo2 < 96) ||
+    (rr > 0 && (rr > 24 || rr < 12)) ||
+    symptoms.length > 0
+  ) {
+    return { label: 'Kuning', tone: 'warn', text: 'Waspada' };
+  }
+
+  // ---- HIJAU -------------------------------------------------
+  return { label: 'Hijau', tone: 'normal', text: 'Normal' };
 }

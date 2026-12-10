@@ -29,8 +29,9 @@ export default function ProfilePage() {
     });
   }, []);
 
-  const displayName = me?.full_name || sessionUser?.name || me?.email || sessionUser?.email || '-';
-  const displayEmail = me?.email || sessionUser?.email || '-';
+  const name = me?.full_name || sessionUser?.name || '-';
+  const email = me?.email || sessionUser?.email || '-';
+  const role = me?.role || sessionUser?.role || '-';
 
   return (
     <DashboardLayout>
@@ -39,32 +40,43 @@ export default function ProfilePage() {
       {error && <ErrorNote message={error} />}
 
       <div className="grid lg:grid-cols-3 gap-5">
-        <Card className="p-6 lg:col-span-1 text-center">
-          <div className="w-20 h-20 rounded-full bg-teal-600 text-white text-2xl font-extrabold flex items-center justify-center mx-auto shadow-md shadow-teal-600/20">
-            {displayName.charAt(0).toUpperCase()}
+        {/* Profile card */}
+        <Card className="p-6 text-center lg:col-span-1">
+          <div className="w-20 h-20 rounded-full bg-linear-to-br from-teal-500 to-emerald-600 text-white text-2xl font-extrabold flex items-center justify-center mx-auto shadow-md shadow-teal-600/20">
+            {name.charAt(0).toUpperCase()}
           </div>
-          <h2 className="mt-3 text-lg font-extrabold text-slate-900">{displayName}</h2>
-          <p className="text-xs text-slate-500 mt-0.5">{displayEmail}</p>
-          {me?.role && <div className="mt-2"><Badge tone="normal">{me.role}</Badge></div>}
+          <h2 className="mt-3 text-lg font-extrabold text-slate-900">{name}</h2>
+          <p className="text-xs text-slate-500 mt-0.5">{email}</p>
+          <div className="mt-3 flex justify-center">
+            <Badge tone="normal">
+              <span className="capitalize">{role}</span>
+            </Badge>
+          </div>
         </Card>
 
-        <Card className="p-6 lg:col-span-2 space-y-3">
-          <h2 className="text-sm font-extrabold text-slate-800 mb-1">Detail Akun</h2>
-          {[
-            ['Username', me?.username || '-'],
-            ['Email', me?.email || '-'],
-            ['Peran', me?.role || '-'],
-            ['Status Akun', me?.is_active ? 'Aktif' : '-'],
-          ].map(([k, v]) => (
-            <div key={k} className="flex justify-between gap-3 text-xs border-b border-slate-50 pb-2 last:border-0">
-              <span className="text-slate-500 font-medium">{k}</span>
-              <span className="text-slate-800 font-bold text-right">{v}</span>
-            </div>
-          ))}
+        {/* Account details */}
+        <Card className="p-6 lg:col-span-2">
+          <h2 className="text-sm font-extrabold text-slate-800 mb-4">Detail Akun</h2>
+          <div className="space-y-2.5">
+            {[
+              ['Username', me?.username || '-'],
+              ['Email', me?.email || '-'],
+              ['Peran', role],
+              ['Status Akun', me?.is_active ? 'Aktif' : '-'],
+            ].map(([k, v], i) => (
+              <div key={i} className="flex justify-between items-center gap-3 py-2 border-b border-slate-50 last:border-0">
+                <span className="text-xs text-slate-500 font-medium">{k}</span>
+                <span className="text-xs text-slate-800 font-bold text-right capitalize">{v}</span>
+              </div>
+            ))}
+          </div>
 
-          <div className="pt-4">
+          <div className="mt-6 pt-4 border-t border-slate-100">
             <button
-              onClick={() => { logout(); window.location.href = '/auth/login'; }}
+              onClick={() => {
+                logout();
+                window.location.href = '/auth/login';
+              }}
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition"
             >
               <Icons.LogOut size={14} /> Keluar dari Akun
@@ -74,11 +86,19 @@ export default function ProfilePage() {
       </div>
 
       <Card className="mt-5 p-5">
-        <h2 className="text-sm font-extrabold text-slate-800 mb-1">Tentang Aplikasi</h2>
-        <p className="text-xs text-slate-500 leading-relaxed">
-          MaternalCare — sistem informasi pemantauan tanda-tanda vital ibu hamil dan kunjungan ANC.
-          Data tersimpan aman di server dan diakses melalui sesi terautentikasi (JWT).
-        </p>
+        <div className="flex items-start gap-3">
+          <div className="w-9 h-9 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
+            <Icons.Heart size={16} />
+          </div>
+          <div>
+            <h2 className="text-sm font-extrabold text-slate-800">Tentang Aplikasi</h2>
+            <p className="text-xs text-slate-500 leading-relaxed mt-1">
+              MaternalCare — sistem informasi pemantauan tanda-tanda vital ibu hamil dan
+              kunjungan ANC. Data tersimpan aman di server dan diakses melalui sesi
+              terautentikasi (JWT).
+            </p>
+          </div>
+        </div>
       </Card>
     </DashboardLayout>
   );

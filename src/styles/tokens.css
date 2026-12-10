@@ -1,0 +1,103 @@
+/* ============================================================
+   MaternalCare design tokens
+   Mirrors monitoring.html / android.html (Tailwind palette)
+   ============================================================ */
+:root {
+  --mc-bg: #f8fafc;          /* slate-50  */
+  --mc-surface: #ffffff;
+  --mc-border: #e2e8f0;      /* slate-200 */
+  --mc-border-soft: #f1f5f9; /* slate-100 */
+  --mc-text: #0f172a;        /* slate-900 */
+  --mc-text-body: #1e293b;   /* slate-800 */
+  --mc-muted: #64748b;       /* slate-500 */
+  --mc-muted-light: #94a3b8; /* slate-400 */
+
+  --mc-primary: #0d9488;        /* teal-600 */
+  --mc-primary-hover: #0f766e;  /* teal-700 */
+  --mc-primary-soft: #f0fdfa;   /* teal-50  */
+  --mc-primary-border: #ccfbf1; /* teal-100 */
+
+  --mc-danger: #dc2626;      /* rose-600 */
+  --mc-danger-soft: #fff1f2; /* rose-50  */
+  --mc-danger-border: #fecdd3;
+
+  --mc-warn: #d97706;        /* amber-600 */
+  --mc-warn-soft: #fffbeb;   /* amber-50  */
+  --mc-warn-border: #fde68a;
+
+  --mc-ok: #059669;          /* emerald-600 */
+  --mc-ok-soft: #ecfdf5;     /* emerald-50  */
+  --mc-ok-border: #a7f3d0;
+
+  --mc-radius: 1rem;         /* rounded-2xl */
+  --mc-radius-lg: 1.5rem;    /* rounded-3xl */
+  --mc-shadow: 0 1px 2px rgb(15 23 42 / 0.06);
+  --mc-shadow-md: 0 4px 12px rgb(15 23 42 / 0.08);
+}
+
+/* Triase pills, used across web tables/boards */
+.mc-triase { display:inline-flex; align-items:center; gap:.375rem;
+  padding:.25rem .625rem; border-radius:9999px; font-size:11px; font-weight:800;
+  border:1px solid transparent; }
+.mc-triase--danger { background:var(--mc-danger-soft); color:#be123c; border-color:var(--mc-danger-border); }
+.mc-triase--warn   { background:var(--mc-warn-soft);   color:#b45309; border-color:var(--mc-warn-border); }
+.mc-triase--ok     { background:var(--mc-ok-soft);     color:#047857; border-color:var(--mc-ok-border); }
+
+.mc-dot { width:.5rem; height:.5rem; border-radius:9999px; display:inline-block; }
+.mc-dot--danger { background:var(--mc-danger); }
+.mc-dot--warn   { background:var(--mc-warn); }
+.mc-dot--ok     { background:var(--mc-ok); }
+
+/* Vital tile used on dashboard + patient cards */
+.mc-vital { background:var(--mc-surface); padding:.875rem; border-radius:var(--mc-radius);
+  border:1px solid var(--mc-border-soft); box-shadow:var(--mc-shadow); }
+.mc-vital--alert { border-color:#fda4af; box-shadow:0 0 0 1px #ffe4e6; }
+.mc-vital__label { font-size:11px; font-weight:600; color:var(--mc-muted); }
+.mc-vital__value { font-size:1.125rem; font-weight:800; color:var(--mc-text-body); }
+.mc-vital__value--alert { color:var(--mc-danger); }
+.mc-vital__unit { font-size:11px; font-weight:500; color:var(--mc-muted-light); }
+.mc-vital__icon { width:1.75rem; height:1.75rem; border-radius:.75rem;
+  display:flex; align-items:center; justify-content:center; }
+
+/* Cards */
+.mc-card { background:var(--mc-surface); border:1px solid var(--mc-border);
+  border-radius:var(--mc-radius); box-shadow:var(--mc-shadow); }
+.mc-card--lg { border-radius:var(--mc-radius-lg); }
+
+/* Buttons */
+.mc-btn { display:inline-flex; align-items:center; justify-content:center; gap:.375rem;
+  padding:.625rem 1rem; border-radius:.75rem; font-size:12px; font-weight:700;
+  transition:all .15s ease; cursor:pointer; border:1px solid transparent; }
+.mc-btn--primary { background:var(--mc-primary); color:#fff; box-shadow:0 2px 8px rgb(13 148 136 / .2); }
+.mc-btn--primary:hover { background:var(--mc-primary-hover); }
+.mc-btn--ghost { background:#fff; color:var(--mc-text-body); border-color:var(--mc-border); }
+.mc-btn--ghost:hover { border-color:var(--mc-primary); color:var(--mc-primary-hover); }
+.mc-btn--danger { background:var(--mc-danger); color:#fff; }
+.mc-btn:disabled { opacity:.5; cursor:not-allowed; }
+
+/* Segmented view switch (Tabel / Wallboard) */
+.mc-segment { display:inline-flex; gap:.25rem; background:#f1f5f9; padding:.25rem; border-radius:.75rem; }
+.mc-segment__btn { padding:.375rem .75rem; border-radius:.5rem; font-size:12px; font-weight:600;
+  color:var(--mc-muted); transition:all .15s; cursor:pointer; }
+.mc-segment__btn--active { background:#fff; color:var(--mc-text-body); font-weight:700; box-shadow:var(--mc-shadow); }
+
+/* Table */
+.mc-table { width:100%; border-collapse:collapse; text-align:left; }
+.mc-table thead tr { background:#f8fafc; border-bottom:1px solid var(--mc-border); }
+.mc-table th { padding:.875rem 1rem; font-size:11px; font-weight:700;
+  text-transform:uppercase; letter-spacing:.05em; color:var(--mc-muted); }
+.mc-table tbody tr { border-bottom:1px solid var(--mc-border-soft); transition:background .15s; }
+.mc-table tbody tr:hover { background:#f8fafc; }
+.mc-table tbody tr.mc-row--danger { background:rgb(255 241 242 / .45); }
+.mc-table tbody tr.mc-row--danger:hover { background:rgb(255 241 242 / .8); }
+.mc-table tbody tr.mc-row--warn { background:rgb(255 251 235 / .35); }
+.mc-table td { padding:.875rem 1rem; font-size:12px; }
+
+/* Screen-reader only */
+.sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px;
+  overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+
+@media print {
+  .no-print { display:none !important; }
+  body { background:#fff !important; }
+}

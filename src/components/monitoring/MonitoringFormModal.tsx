@@ -1,8 +1,8 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { api, clinicalStatus } from '@/lib/api';
-import { Field, inputClass, Badge } from '@/components/common/ui';
+import { Field, inputClass } from '@/components/common/ui';
 import { Icons } from '@/components/common/SvgIcons';
 
 interface Props {
@@ -18,6 +18,12 @@ const SYMPTOMS = [
   'Nyeri ulu hati',
   'Gerakan janin berkurang',
 ];
+
+const TRIASE_STYLE = {
+  danger: 'bg-rose-100 text-rose-700 border-rose-200',
+  warn: 'bg-amber-100 text-amber-800 border-amber-200',
+  normal: 'bg-emerald-100 text-emerald-700 border-emerald-200',
+};
 
 export default function MonitoringFormModal({ patientId, onClose, onSaved }: Props) {
   const today = new Date().toISOString().slice(0, 10);
@@ -39,6 +45,23 @@ export default function MonitoringFormModal({ patientId, onClose, onSaved }: Pro
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
+  // Lock body scroll while the sheet is open
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, []);
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') onClose();
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
   function set<K extends keyof typeof form>(k: K, v: string) {
     setForm((f) => ({ ...f, [k]: v }));
   }
@@ -47,7 +70,9 @@ export default function MonitoringFormModal({ patientId, onClose, onSaved }: Pro
     () => ({
       bp_systolic: form.bp_systolic ? Number(form.bp_systolic) : null,
       bp_diastolic: form.bp_diastolic ? Number(form.bp_diastolic) : null,
+      heart_rate: form.heart_rate ? Number(form.heart_rate) : null,
       temperature: form.temperature ? Number(form.temperature) : null,
+      respiratory_rate: form.respiratory_rate ? Number(form.respiratory_rate) : null,
       spo2: form.spo2 ? Number(form.spo2) : null,
       djj: form.djj ? Number(form.djj) : null,
     }),
@@ -55,11 +80,8 @@ export default function MonitoringFormModal({ patientId, onClose, onSaved }: Pro
   );
 
   const preview = clinicalStatus({
-    bp_systolic: numeric.bp_systolic,
-    bp_diastolic: numeric.bp_diastolic,
-    temperature: numeric.temperature,
-    spo2: numeric.spo2,
-    djj: numeric.djj,
+    ...numeric,
+    symptoms: symptoms.join(', '),
   } as any);
 
   async function submit(e: React.FormEvent) {
@@ -76,9 +98,9 @@ export default function MonitoringFormModal({ patientId, onClose, onSaved }: Pro
         gestational_week: form.gestational_week ? Number(form.gestational_week) : 0,
         bp_systolic: numeric.bp_systolic ?? undefined,
         bp_diastolic: numeric.bp_diastolic ?? undefined,
-        heart_rate: form.heart_rate ? Number(form.heart_rate) : undefined,
+        heart_rate: numeric.heart_rate ?? undefined,
         temperature: numeric.temperature ?? undefined,
-        respiratory_rate: form.respiratory_rate ? Number(form.respiratory_rate) : undefined,
+        respiratory_rate: numeric.respiratory_rate ?? undefined,
         spo2: numeric.spo2 ?? undefined,
         djj: numeric.djj ?? undefined,
         hb_level: form.hb_level ? Number(form.hb_level) : undefined,
@@ -100,40 +122,78 @@ export default function MonitoringFormModal({ patientId, onClose, onSaved }: Pro
   }
 
   return (
-    <div className="fixed inset-0 z-40 bg-slate-900/50 flex items-start justify-center overflow-y-auto p-4">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl my-8">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+    <div
+      className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex flex-col justify-end sm:items-center sm:justify-center"
+      onClick={onClose}
+    >
+      <div
+        className="bg-white w-full sm:max-w-2xl sm:rounded-3xl rounded-t-[28px] max-h-[92vh] sm:max-h-[90vh] flex flex-col shadow-2xl overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Grab handle (mobile) */}
+        <div className="pt-3 pb-1 flex justify-center sm:hidden shrink-0">
+          <div className="w-10 h-1.5 bg-slate-200 rounded-full" />
+        </div>
+
+        {/* Header with live triage */}
+        <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0 bg-slate-50/60">
           <div>
-            <h2 className="text-sm font-extrabold text-slate-900">Kunjungan ANC Baru</h2>
+            <h3 className="text-base font-extrabold text-slate-800">Input Tanda-Tanda Vital</h3>
             <div className="flex items-center gap-2 mt-1">
               <span className="text-[11px] text-slate-500">Estimasi status:</span>
-              <Badge tone={preview.tone}>{preview.label}</Badge>
+              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${TRIASE_STYLE[preview.tone]}`}>
+                {preview.label}
+              </span>
             </div>
           </div>
-          <button onClick={onClose} className="p-2 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200">
+          <button
+            onClick={onClose}
+            className="p-2 rounded-full bg-white border border-slate-200 text-slate-500 hover:text-slate-800 transition"
+            aria-label="Tutup"
+          >
             <Icons.X size={16} />
           </button>
         </div>
 
-        <form onSubmit={submit} className="p-6 space-y-4">
+        <form onSubmit={submit} className="p-5 overflow-y-auto space-y-4">
           {error && (
-            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-medium text-rose-700">{error}</div>
+            <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-medium text-rose-700">
+              <Icons.AlertTriangle size={14} className="shrink-0 mt-0.5" />
+              <span>{error}</span>
+            </div>
           )}
 
           <div className="grid sm:grid-cols-2 gap-3">
             <Field label="Tanggal Kunjungan" required>
               <input type="date" required value={form.visit_date} onChange={(e) => set('visit_date', e.target.value)} className={inputClass} />
             </Field>
-            <Field label="Usia Kehamilan (minggu)">
+            <Field label="Usia Kehamilan" hint="dalam minggu">
               <input type="number" min={0} max={45} value={form.gestational_week} onChange={(e) => set('gestational_week', e.target.value)} className={inputClass} placeholder="28" />
             </Field>
           </div>
 
+          {/* Tekanan darah */}
           <div>
-            <span className="block text-xs font-bold text-slate-700 mb-1.5">Tekanan Darah (mmHg)</span>
+            <span className="block text-xs font-bold text-slate-700 mb-1.5">
+              Tekanan Darah (mmHg) <span className="text-rose-500">*</span>
+            </span>
             <div className="grid grid-cols-2 gap-3">
-              <input type="number" min={40} max={260} value={form.bp_systolic} onChange={(e) => set('bp_systolic', e.target.value)} className={inputClass} placeholder="Sistolik 120" />
-              <input type="number" min={30} max={180} value={form.bp_diastolic} onChange={(e) => set('bp_diastolic', e.target.value)} className={inputClass} placeholder="Diastolik 80" />
+              <div className="relative">
+                <input
+                  type="number" min={40} max={260} value={form.bp_systolic}
+                  onChange={(e) => set('bp_systolic', e.target.value)}
+                  className={`${inputClass} pr-12`} placeholder="120"
+                />
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-slate-400 font-medium">Sis</span>
+              </div>
+              <div className="relative">
+                <input
+                  type="number" min={30} max={180} value={form.bp_diastolic}
+                  onChange={(e) => set('bp_diastolic', e.target.value)}
+                  className={`${inputClass} pr-12`} placeholder="80"
+                />
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-slate-400 font-medium">Dia</span>
+              </div>
             </div>
           </div>
 
@@ -174,9 +234,7 @@ export default function MonitoringFormModal({ patientId, onClose, onSaved }: Pro
                     type="button"
                     key={s}
                     onClick={() =>
-                      setSymptoms((prev) =>
-                        active ? prev.filter((x) => x !== s) : [...prev, s]
-                      )
+                      setSymptoms((prev) => (active ? prev.filter((x) => x !== s) : [...prev, s]))
                     }
                     className={`px-3 py-1.5 rounded-full text-xs font-medium border transition ${
                       active
@@ -192,14 +250,25 @@ export default function MonitoringFormModal({ patientId, onClose, onSaved }: Pro
           </div>
 
           <Field label="Catatan">
-            <textarea rows={2} value={form.notes} onChange={(e) => set('notes', e.target.value)} className={inputClass} placeholder="Misal: istirahat cukup, gerakan janin aktif…" />
+            <textarea
+              rows={2}
+              value={form.notes}
+              onChange={(e) => set('notes', e.target.value)}
+              className={inputClass}
+              placeholder="Misal: istirahat cukup, gerakan janin aktif…"
+            />
           </Field>
 
-          <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
-            <button type="button" onClick={onClose} className="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">
+          <div className="flex justify-end gap-2 pt-3 border-t border-slate-100 sm:sticky sm:bottom-0 bg-white">
+            <button type="button" onClick={onClose} className="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
               Batal
             </button>
-            <button type="submit" disabled={saving} className="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white text-xs font-bold transition">
+            <button
+              type="submit"
+              disabled={saving}
+              className="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white text-xs font-bold transition flex items-center gap-2"
+            >
+              {saving && <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />}
               {saving ? 'Menyimpan…' : 'Simpan Kunjungan'}
             </button>
           </div>
