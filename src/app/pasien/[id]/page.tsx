@@ -16,6 +16,7 @@ import {
 import { Card, ErrorNote, Spinner, Button } from '@/components/common/ui';
 import { Icons } from '@/components/common/SvgIcons';
 import MonitoringFormModal from '@/components/monitoring/MonitoringFormModal';
+import ResetPasswordModal from '@/components/pasien/ResetPasswordModal';
 
 const STATUS_CARD: Record<string, { wrap: string; iconBox: string; title: string; desc: string }> = {
   Merah: {
@@ -52,6 +53,7 @@ export default function PatientDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [showForm, setShowForm] = useState(false);
+  const [showReset, setShowReset] = useState(false);
   const [tab, setTab] = useState<'beranda' | 'riwayat' | 'profil'>('beranda');
 
   const load = useCallback(async () => {
@@ -199,6 +201,9 @@ export default function PatientDetailPage() {
               <div className="no-print flex gap-2">
                 <Button onClick={() => setShowForm(true)}>
                   <Icons.Plus size={14} /> Input TTV
+                </Button>
+                <Button variant="ghost" onClick={() => setShowReset(true)}>
+                  <Icons.Key size={14} /> Atur Sandi
                 </Button>
                 <Button variant="ghost" onClick={handleDelete}>
                   <Icons.Trash size={14} /> Hapus
@@ -351,6 +356,14 @@ export default function PatientDetailPage() {
             setTab('riwayat');
             load();
           }}
+        />
+      )}
+
+      {showReset && patient && (
+        <ResetPasswordModal
+          patientId={patient.id}
+          patientName={patient.full_name}
+          onClose={() => setShowReset(false)}
         />
       )}
     </DashboardLayout>
